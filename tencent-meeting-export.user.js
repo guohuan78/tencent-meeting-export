@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         腾讯会议录制文件链接 纪要/时间轴/逐字稿 一键下载
 // @namespace    https://github.com/guohuan78/tencent-meeting-export
-// @version      4.1.0
+// @version      4.2.0
 // @description  在腾讯会议云录制分享页一键导出纪要/时间轴/逐字稿为干净 txt;DOM+API双通道抓全文,自动去杂质,按时间排序
 // @author       Huan Guo
 // @license      MIT
@@ -222,8 +222,50 @@
     a.href = URL.createObjectURL(blob); a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   }
-  const safe = (s) => (s || '腾讯会议').replace(/[\\/:*?"<>|]/g, '_').slice(0, 50);
-  const base = () => safe(document.title);
+  const safe = (s) => (s || '腾讯会议').replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 50);
+
+  // 从页面里找会议日期/开始时间,拼进文件名方便按场次归档。
+  // 优先认带标签的(会议时间/开始时间/录制时间…),其次认任意日期时间,最后认纯日期;
+  // 找不到就返回空串,文件名退回旧格式(只用标题),绝不拿导出当天日期冒充会议日期。
+  function formatMeetingDate(y, mo, d, h, mi) {
+    y = +y; mo = +mo; d = +d;
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return '';
+    const p = (x) => String(x).padStart(2, '0');
+    let out = `${y}-${p(mo)}-${p(d)}`;
+    if (h != null && mi != null && +h <= 23 && +mi <= 59) out += `_${p(+h)}${p(+mi)}`;
+    return out;
+  }
+  function extractMeetingDate(text) {
+    const t = (text || '').replace(/日(\d{1,2}时)/g, '日 $1');
+    const DATE = String.raw`(\d{4})[年/.-](\d{1,2})[月/.-](\d{1,2})日?(?:[T\s]+(\d{1,2})[:时](\d{2})分?)?`;
+    const firstValid = (re, withTime) => {
+      for (const m of t.matchAll(re)) {
+        const out = formatMeetingDate(m[1], m[2], m[3], withTime ? m[4] : null, withTime ? m[5] : null);
+        if (out) return out;
+      }
+      return '';
+    };
+    return firstValid(new RegExp(String.raw`(?:会议时间|开始时间|录制时间|会议日期|日期)\s*[:：]?\s*` + DATE, 'g'), true)
+      || firstValid(new RegExp(String.raw`(\d{4})[年/.-](\d{1,2})[月/.-](\d{1,2})日?[T\s]+(\d{1,2})[:时](\d{2})分?`, 'g'), true)
+      || firstValid(new RegExp(DATE, 'g'), false);
+  }
+  let cachedBase = '';
+  const base = () => {
+    if (cachedBase) return cachedBase;
+    const title = safe(document.title);
+    let date = '';
+    try {
+      date = extractMeetingDate((document.body && document.body.innerText) || '');
+      if (!date) {
+        const meta = document.querySelector('time[datetime], meta[property*="date" i], meta[name*="date" i]');
+        const metaVal = meta && (meta.getAttribute('datetime') || meta.getAttribute('content'));
+        if (metaVal) date = extractMeetingDate(String(metaVal).replace('T', ' '));
+      }
+    } catch (e) { /* 找不到日期不影响下载 */ }
+    cachedBase = date ? `${title}-${date}` : title;
+    return cachedBase;
+  };
 
   // ============ 标签查找 ============
   const TABS = [
@@ -266,6 +308,7 @@
 
   // ============ 主流程 ============
   async function run(cur) {
+    cachedBase = ''; // 每轮重新取标题+日期,同一轮三个文件保持一致
     btnAll.disabled = btnCur.disabled = true;
     if (cur) {
       btnCur.textContent = '⏳ 抓取中…'; await sleep(100);
