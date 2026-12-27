@@ -1,11 +1,15 @@
 // ==UserScript==
 // @name         腾讯会议录制文件链接 纪要/时间轴/逐字稿 一键下载
 // @namespace    https://github.com/guohuan78/tencent-meeting-export
-// @version      4.2.0
+// @version      4.3.0
 // @description  在腾讯会议云录制分享页一键导出纪要/时间轴/逐字稿为干净 txt;DOM+API双通道抓全文,自动去杂质,按时间排序
 // @author       Huan Guo
 // @license      MIT
 // @match        *://meeting.tencent.com/cw/*
+// @match        *://meeting.tencent.com/crm/*
+// @match        *://meeting.tencent.com/crw/*
+// @match        *://meeting.tencent.com/ctm/*
+// @match        *://meeting.tencent.com/meeting-record/*
 // @run-at       document-idle
 // @grant        none
 // @homepageURL  https://github.com/guohuan78/tencent-meeting-export
