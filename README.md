@@ -1,6 +1,6 @@
 # 腾讯会议录制文件链接 纪要 / 时间轴 / 逐字稿 一键下载
 
-> 一个 Tampermonkey 用户脚本：在腾讯会议**云录制分享页**（`meeting.tencent.com/cw/*`）右上角加按钮，一键把**会议纪要、时间轴、逐字稿**分别导出为干净的 txt 文件。
+> 一个 Tampermonkey 用户脚本：在腾讯会议**云录制分享页**（`meeting.tencent.com/cw/*`、`/crm/*`、`/crw/*`、`/ctm/*`、`/meeting-record/*` 等录制分享页）右上角加按钮，一键把**会议纪要、时间轴、逐字稿**分别导出为干净的 txt 文件。
 
 纯前端运行，**不收集、不上传**任何数据，只提取你本就有权访问的页面内容。
 
@@ -82,7 +82,7 @@ https://github.com/guohuan78/tencent-meeting-export/raw/main/tencent-meeting-exp
 
 ## ⚠️ 适用范围与限制
 
-- **仅适用于** `meeting.tencent.com/cw/*` 云录制分享页，且分享者已开启「文字转写」并开放了查看权限
+- **仅适用于**腾讯会议云录制分享页（`meeting.tencent.com/cw/*`、`/crm/*`、`/crw/*`、`/ctm/*`、`/meeting-record/*`），且分享者已开启「文字转写」并开放了查看权限
 - 逐字稿能否生成取决于**会议主持人是否开启了转写功能**——没开就没有逐字稿，脚本无法凭空创造（此时可下载视频后用 Whisper 等工具转写）
 - 腾讯若调整页面结构，脚本可能需要更新；欢迎提 Issue
 - API 通道依赖标准 fetch / XHR；若腾讯改用 WebSocket 或加密传输，API 通道可能失效，此时退回 DOM 通道
@@ -91,6 +91,9 @@ https://github.com/guohuan78/tencent-meeting-export/raw/main/tencent-meeting-exp
 
 **Q：为什么逐字稿下载比纪要慢很多？**
 A：逐字稿通常几千句，需要逐步滚过整篇并等待懒加载，约需 30~60 秒。按钮上的进度数字会实时增长，等它停下即可。
+
+**Q：页面上没看到下载按钮？**
+A：先确认地址栏是 `meeting.tencent.com/cw/`、`/crm/`、`/crw/`、`/ctm/` 或 `/meeting-record/` 开头的录制分享页，并刷新一次页面；再点 Tampermonkey 图标确认脚本已启用。若地址是其他形式，把地址栏里 `meeting.tencent.com/` 后面第一段（不要发完整链接和密码）贴到 Issue，我来补匹配。
 
 **Q：下载的逐字稿还是不全 / 缺一大段？**
 A：打开 F12 控制台看 `[逐字稿] DOM X 句, API Y 句, 合并 Z 句` 这行日志，把数字和 `[API捕获]` 相关日志贴到 Issue，便于定位。
